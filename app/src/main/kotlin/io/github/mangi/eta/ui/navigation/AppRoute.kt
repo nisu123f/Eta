@@ -19,6 +19,9 @@ sealed interface AppRoute : NavKey {
     data object QuickCommands : AppRoute
 
     @Serializable
+    data object DaemonTasks : AppRoute
+
+    @Serializable
     data object Tools : AppRoute
 
     @Serializable

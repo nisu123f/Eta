@@ -1770,5 +1770,23 @@
   <string name="quick_command_terminal_android">安卓</string>
   <string name="quick_command_hide">隐藏指令</string>
   <string name="quick_command_show">显示指令</string>
+  <string name="daemon_tasks_title">后台任务</string>
+  <string name="daemon_task_create">新建任务</string>
+  <string name="daemon_env_android">安卓</string>
+  <string name="daemon_env_linux">Linux</string>
+  <string name="daemon_task_name">名称</string>
+  <string name="daemon_task_command">命令</string>
+  <string name="daemon_task_cwd">工作目录</string>
+  <string name="daemon_task_environment">终端类型</string>
+  <string name="daemon_task_identity">执行身份</string>
+  <string name="daemon_task_identity_user">普通应用</string>
+  <string name="daemon_task_identity_root">Root</string>
+  <string name="daemon_task_restart">重启</string>
+  <string name="daemon_task_stop">停止</string>
+  <string name="daemon_task_logs">日志</string>
+  <string name="daemon_task_empty">还没有后台任务，点击右上角 + 创建。</string>
+  <string name="daemon_task_hint">任务在终端中长期运行，适合启动 Web 服务等常驻进程。可在此查看日志、停止或重启。</string>
+  <string name="terminal_daemon_started">已启动任务 %1$s</string>
+  <string name="terminal_daemon_restarted">已重启任务 %1$s</string>
   <string name="quick_command_footer_with_path">指令以可读 JSON 保存在 %1$s。点击指令可编辑，开关可禁用；执行时不经过大模型。</string>
 </resources>

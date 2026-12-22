@@ -127,6 +127,7 @@ import io.github.mangi.eta.ui.screens.settings.AssistantOverlaySettingsScreen
 import io.github.mangi.eta.ui.screens.settings.ConversationTitleSettingsScreen
 import io.github.mangi.eta.ui.screens.skills.AgentSkillsScreen
 import io.github.mangi.eta.ui.screens.subagent.SubagentSettingsScreen
+import io.github.mangi.eta.ui.screens.terminal.DaemonTasksScreen
 import io.github.mangi.eta.ui.screens.terminal.LinuxEnvironmentScreen
 import io.github.mangi.eta.ui.screens.terminal.LinuxFilesScreen
 import io.github.mangi.eta.ui.screens.terminal.QuickCommandsScreen
@@ -1273,12 +1274,24 @@ fun AgentAppRoot(
                                 consoleStore = appViewModel.consoleStore,
                                 onOpenEnvironment = { pushRoute(AppRoute.LinuxEnvironment) },
                                 startInBlockMode = route.startInBlockMode,
+                                onOpenDaemonTasks = { pushRoute(AppRoute.DaemonTasks) },
                             )
                         }
                     }
                     entry<AppRoute.QuickCommands>(swipeDismiss = activeSwipeDismiss) {
                         RoutedShell(route = AppRoute.QuickCommands) {
-                            QuickCommandsScreen(onBack = ::popRoute)
+                            QuickCommandsScreen(
+                                onBack = ::popRoute,
+                                onOpenDaemonTasks = { pushRoute(AppRoute.DaemonTasks) },
+                            )
+                        }
+                    }
+                    entry<AppRoute.DaemonTasks>(swipeDismiss = activeSwipeDismiss) {
+                        RoutedShell(route = AppRoute.DaemonTasks) {
+                            DaemonTasksScreen(
+                                store = appViewModel.terminalStore,
+                                onBack = ::popRoute,
+                            )
                         }
                     }
                     entry<AppRoute.Workspace>(swipeDismiss = activeSwipeDismiss) {
@@ -1892,6 +1905,7 @@ internal fun AppRoute.isSettingsDetailRoute(): Boolean = when (this) {
     is AppRoute.Browser,
     is AppRoute.Terminal,
     AppRoute.QuickCommands,
+    AppRoute.DaemonTasks,
     AppRoute.Workspace,
     AppRoute.Settings,
     -> false

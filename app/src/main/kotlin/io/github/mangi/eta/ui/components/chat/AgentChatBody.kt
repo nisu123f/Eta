@@ -89,6 +89,8 @@ import io.github.mangi.eta.ui.layout.DockedConversationPaneMinWidth
 import io.github.mangi.eta.ui.layout.rememberWindowWidthDp
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.data.model.ReasoningEffort
+import io.github.mangi.eta.data.repository.QuickCommand
+import io.github.mangi.eta.data.repository.QuickCommandStore
 import io.github.mangi.eta.data.repository.ConversationBranchBoundary
 import io.github.mangi.eta.ui.state.AgentConversationRevisionReducer
 import io.github.mangi.eta.ui.layout.MaxChatContentWidth
@@ -207,6 +209,7 @@ internal fun AgentChatBody(
     onBranchMessage: (String) -> Unit,
     onSelectReplyCandidate: (String, Int) -> Unit,
     onSuggestionClick: (String) -> Unit,
+    onQuickCommandClick: (QuickCommand) -> Unit,
     onRunTraceClick: () -> Unit,
     onOpenBrowser: () -> Unit,
     onBrowserCompanionVisibilityChanged: (Boolean) -> Unit = {},
@@ -402,6 +405,7 @@ internal fun AgentChatBody(
                 onBranchMessage = onBranchMessage,
                 onSelectReplyCandidate = onSelectReplyCandidate,
                 onSuggestionClick = onSuggestionClick,
+                onQuickCommandClick = onQuickCommandClick,
                 onRunTraceClick = onRunTraceClick,
                 onOpenBrowser = {
                     if (isCompanionSupported && browserSession != null && browserSnapshot.available && companionDismissed) {
@@ -508,6 +512,7 @@ private fun AgentChatScaffold(
     onBranchMessage: (String) -> Unit,
     onSelectReplyCandidate: (String, Int) -> Unit,
     onSuggestionClick: (String) -> Unit,
+    onQuickCommandClick: (QuickCommand) -> Unit,
     onRunTraceClick: () -> Unit,
     onOpenBrowser: () -> Unit,
     browserSession: AgentBrowserSession?,
@@ -599,6 +604,7 @@ private fun AgentChatScaffold(
                     EmptyChatState(
                         showSuggestions = showEmptySuggestions,
                         onSuggestionClick = onSuggestionClick,
+                        onQuickCommandClick = onQuickCommandClick,
                         modifier = emptyModifier,
                     )
                 }
@@ -1525,32 +1531,20 @@ private fun EmptyChatLayout(
 private fun EmptyChatState(
     showSuggestions: Boolean,
     onSuggestionClick: (String) -> Unit,
+    onQuickCommandClick: (QuickCommand) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val character = LocalRoleplayChat.current
     val isCharacterConversation = character != null
-    val suggestions = listOf(
+    val quickCommands by QuickCommandStore.commands.collectAsStateWithLifecycle(initialValue = emptyList())
+    val suggestions = quickCommands.map { command ->
         SuggestionItem(
-            title = stringResource(R.string.ui_analyze_current_screen_ebf08f),
-            icon = MiuixIcons.Symbol.Scan,
-            prompt = stringResource(R.string.suggestion_analyze_screen_prompt),
-        ),
-        SuggestionItem(
-            title = stringResource(R.string.ui_open_wechat_6b2c28),
-            icon = MiuixIcons.Symbol.Rocket,
-            prompt = stringResource(R.string.suggestion_open_wechat_prompt),
-        ),
-        SuggestionItem(
-            title = stringResource(R.string.ui_browse_the_web_da7afb),
-            icon = MiuixIcons.Symbol.GlobalVpn,
-            prompt = stringResource(R.string.suggestion_browse_web_prompt),
-        ),
-        SuggestionItem(
-            title = stringResource(R.string.ui_check_memory_pressure_2d9600),
+            title = command.name,
             icon = MiuixIcons.Symbol.Computer,
-            prompt = stringResource(R.string.suggestion_memory_pressure_prompt),
-        ),
-    )
+            prompt = command.command,
+            command = command,
+        )
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -1574,7 +1568,7 @@ private fun EmptyChatState(
             EmptyChatLayout(
                 viewportHeightPx = viewportHeightPx,
                 verticalPaddingPx = verticalPaddingPx,
-                showSuggestions = showSuggestions && !isCharacterConversation,
+                showSuggestions = showSuggestions && !isCharacterConversation && suggestions.isNotEmpty(),
                 modifier = Modifier
                     .widthIn(max = EmptyChatMaxContentWidth)
                     .fillMaxWidth(),
@@ -1625,7 +1619,7 @@ private fun EmptyChatState(
                 },
                 suggestions = {
                     AnimatedVisibility(
-                        visible = showSuggestions && !isCharacterConversation,
+                        visible = showSuggestions && !isCharacterConversation && suggestions.isNotEmpty(),
                         enter = fadeIn(
                             animationSpec = tween(durationMillis = 220)
                         ) + slideInVertically(
@@ -1657,7 +1651,14 @@ private fun EmptyChatState(
                                         SuggestionCard(
                                             item = item,
                                             compact = isCompactHeight,
-                                            onClick = { onSuggestionClick(item.prompt) },
+                                            onClick = {
+                                                val command = item.command
+                                                if (command != null) {
+                                                    onQuickCommandClick(command)
+                                                } else {
+                                                    onSuggestionClick(item.prompt)
+                                                }
+                                            },
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
@@ -1730,4 +1731,5 @@ private data class SuggestionItem(
     val title: String,
     val icon: VariableSymbol,
     val prompt: String,
+    val command: QuickCommand? = null,
 )

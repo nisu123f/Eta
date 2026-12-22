@@ -48,13 +48,17 @@ import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.DigitalStatistics
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 快捷指令管理：新增、编辑、删除、启用/禁用。 */
 @Composable
-internal fun QuickCommandsScreen(onBack: () -> Unit) {
+internal fun QuickCommandsScreen(
+    onBack: () -> Unit,
+    onOpenDaemonTasks: () -> Unit,
+) {
     val commands by QuickCommandStore.commands.collectAsStateWithLifecycle(initialValue = emptyList())
     var editing by remember { mutableStateOf<QuickCommand?>(null) }
     var showEditor by remember { mutableStateOf(false) }
@@ -86,6 +90,14 @@ internal fun QuickCommandsScreen(onBack: () -> Unit) {
         title = title,
         onBack = onBack,
         actions = {
+            IconButton(onClick = onOpenDaemonTasks) {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.DigitalStatistics),
+                    contentDescription = stringResource(R.string.daemon_tasks_title),
+                    modifier = Modifier.size(20.dp),
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                )
+            }
             IconButton(
                 onClick = {
                     editing = null

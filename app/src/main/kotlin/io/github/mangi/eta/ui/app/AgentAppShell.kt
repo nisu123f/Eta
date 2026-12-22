@@ -162,7 +162,8 @@ internal fun AgentAppShell(
         val scrollBehavior = if (
             currentRoute is AppRoute.Home ||
             currentRoute is AppRoute.Settings ||
-            currentRoute is AppRoute.QuickCommands
+            currentRoute is AppRoute.QuickCommands ||
+            currentRoute is AppRoute.DaemonTasks
         ) {
             null
         } else {
@@ -176,7 +177,10 @@ internal fun AgentAppShell(
                 WindowInsetsSides.Top + horizontalCutoutSides,
             ),
             topBar = {
-                if (currentRoute !is AppRoute.Settings && currentRoute !is AppRoute.QuickCommands) {
+                if (currentRoute !is AppRoute.Settings &&
+                    currentRoute !is AppRoute.QuickCommands &&
+                    currentRoute !is AppRoute.DaemonTasks
+                ) {
                     AgentTopBar(
                         route = currentRoute,
                         isCurrentRoute = isCurrentRoute,
@@ -535,6 +539,7 @@ private fun titleForRoute(route: AppRoute?): String = when (route) {
     is AppRoute.Home, is AppRoute.Browser -> ""
     is AppRoute.Terminal -> stringResource(R.string.route_terminal)
     is AppRoute.QuickCommands -> stringResource(R.string.quick_commands_title)
+    is AppRoute.DaemonTasks -> stringResource(R.string.daemon_tasks_title)
     is AppRoute.Tools -> stringResource(R.string.route_tools)
     is AppRoute.WebToolsSettings -> stringResource(R.string.web_tools_settings_title)
     is AppRoute.ImageGenSettings -> stringResource(R.string.image_gen_settings_title)

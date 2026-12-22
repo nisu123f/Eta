@@ -68,6 +68,7 @@ internal fun TerminalEntryScreen(
     consoleStore: ConsoleStore,
     onOpenEnvironment: () -> Unit,
     startInBlockMode: Boolean = false,
+    onOpenDaemonTasks: () -> Unit = {},
 ) {
     val consoleState by consoleStore.uiState.collectAsStateWithLifecycle()
     var consoleMode by rememberSaveable { mutableStateOf(!startInBlockMode) }
@@ -91,10 +92,12 @@ internal fun TerminalEntryScreen(
             terminalStore = terminalStore,
             onExitConsole = { consoleMode = false },
             onOpenEnvironment = onOpenEnvironment,
+            onOpenDaemonTasks = onOpenDaemonTasks,
         )
         else -> UserTerminalScreen(
             store = terminalStore,
             onOpenEnvironment = onOpenEnvironment,
+            onOpenDaemonTasks = onOpenDaemonTasks,
             onOpenConsole = if (consoleState.ptySupported == true) {
                 { consoleMode = true }
             } else {
@@ -115,10 +118,10 @@ internal fun ConsoleScreen(
     terminalStore: UserTerminalStore,
     onExitConsole: () -> Unit,
     onOpenEnvironment: () -> Unit,
+    onOpenDaemonTasks: () -> Unit = {},
 ) {
     val state by store.uiState.collectAsStateWithLifecycle()
     val terminalState by terminalStore.uiState.collectAsStateWithLifecycle()
-    var showTasks by remember { mutableStateOf(false) }
     var showSessions by remember { mutableStateOf(false) }
     var composing by remember { mutableStateOf("") }
     var followTrigger by remember { mutableIntStateOf(0) }
@@ -169,7 +172,7 @@ internal fun ConsoleScreen(
             onOpenSessions = { showSessions = true },
             onOpenTasks = {
                 terminalStore.refreshDaemonTasks()
-                showTasks = true
+                onOpenDaemonTasks()
             },
             modeTarget = TerminalModeTarget.BLOCKS,
             onSwitchMode = onExitConsole,
@@ -211,14 +214,6 @@ internal fun ConsoleScreen(
             onToggleKeyboard = { if (keyboardVisible) keyboard.hide() else keyboard.show() },
         )
     }
-
-    DaemonTasksDialog(
-        show = showTasks,
-        tasks = terminalState.daemonTasks,
-        onDismiss = { showTasks = false },
-        onStop = terminalStore::stopDaemonTask,
-        onLoadLogs = terminalStore::daemonLogs,
-    )
 
     SessionListDialog(
         show = showSessions,

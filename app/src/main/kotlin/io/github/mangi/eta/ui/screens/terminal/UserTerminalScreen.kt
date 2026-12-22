@@ -108,10 +108,10 @@ internal fun UserTerminalScreen(
     store: UserTerminalStore,
     onOpenEnvironment: () -> Unit,
     onOpenConsole: (() -> Unit)? = null,
+    onOpenDaemonTasks: () -> Unit = {},
 ) {
     val state by store.uiState.collectAsStateWithLifecycle()
     val input = remember { TextFieldState() }
-    var showTasks by remember { mutableStateOf(false) }
     var showSessions by remember { mutableStateOf(false) }
     var followTrigger by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -160,7 +160,7 @@ internal fun UserTerminalScreen(
             onOpenSessions = { showSessions = true },
             onOpenTasks = {
                 store.refreshDaemonTasks()
-                showTasks = true
+                onOpenDaemonTasks()
             },
             modeTarget = if (onOpenConsole != null) TerminalModeTarget.CONSOLE else null,
             onSwitchMode = { onOpenConsole?.invoke() },
@@ -191,14 +191,6 @@ internal fun UserTerminalScreen(
             )
         }
     }
-
-    DaemonTasksDialog(
-        show = showTasks,
-        tasks = state.daemonTasks,
-        onDismiss = { showTasks = false },
-        onStop = store::stopDaemonTask,
-        onLoadLogs = store::daemonLogs,
-    )
 
     SessionListDialog(
         show = showSessions,

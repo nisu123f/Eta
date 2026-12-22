@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.terminal.commandStatus
 import io.github.mangi.eta.agent.terminal.DetachedTaskStatus
+import io.github.mangi.eta.agent.terminal.DaemonStartResult
 import io.github.mangi.eta.agent.terminal.DetachedTaskSupervisor
 import io.github.mangi.eta.agent.terminal.linux.LinuxEnvironmentPaths
 import io.github.mangi.eta.agent.terminal.linux.SharedFolderMounts
@@ -44,6 +45,7 @@ internal data class TerminalBlockUi(
 internal data class DaemonTaskUi(
     val id: String,
     val command: String,
+    val cwd: String = "",
     val environment: TerminalEnvironment,
     val identity: String,
     val running: Boolean,
@@ -76,6 +78,7 @@ internal data class UserTerminalUiState(
     val linuxReady: Boolean = false,
     val linuxEnvironment: TerminalEnvironment = TerminalEnvironment.DEBIAN,
     val daemonTasks: List<DaemonTaskUi> = emptyList(),
+    val daemonActionMessage: String? = null,
     val failMessage: String? = null,
 )
 
@@ -165,6 +168,71 @@ internal class UserTerminalStore(
     fun stopDaemonTask(id: String) {
         scope.launch {
             withContext(Dispatchers.IO) { daemonSupervisor.stop(id) }
+            refreshDaemonTasks()
+        }
+    }
+
+    fun consumeDaemonActionMessage() {
+        _uiState.update { it.copy(daemonActionMessage = null) }
+    }
+
+    /** 手动创建常驻后台任务；身份与终端类型由调用方选择，命令直接在对应终端执行。 */
+    fun startDaemonTask(
+        command: String,
+        cwd: String,
+        identity: String,
+        environment: TerminalEnvironment,
+        description: String,
+    ) {
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                daemonSupervisor.start(
+                    command = command,
+                    cwd = cwd,
+                    identity = identity,
+                    environment = environment,
+                    description = description,
+                )
+            }
+            _uiState.update { state ->
+                state.copy(
+                    daemonActionMessage = when (result) {
+                        is DaemonStartResult.Started -> appContext.getString(
+                            R.string.terminal_daemon_started,
+                            result.task.id,
+                        )
+                        is DaemonStartResult.Failed -> result.message
+                    },
+                )
+            }
+            refreshDaemonTasks()
+        }
+    }
+
+    /** 按原配置重启任务：先停止旧进程，再用相同命令/目录/身份新建。 */
+    fun restartDaemonTask(task: DaemonTaskUi) {
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                daemonSupervisor.stop(task.id)
+                daemonSupervisor.start(
+                    command = task.command,
+                    cwd = task.cwd,
+                    identity = task.identity,
+                    environment = task.environment,
+                    description = task.description,
+                )
+            }
+            _uiState.update { state ->
+                state.copy(
+                    daemonActionMessage = when (result) {
+                        is DaemonStartResult.Started -> appContext.getString(
+                            R.string.terminal_daemon_restarted,
+                            result.task.id,
+                        )
+                        is DaemonStartResult.Failed -> result.message
+                    },
+                )
+            }
             refreshDaemonTasks()
         }
     }
@@ -600,6 +668,7 @@ internal class UserTerminalStore(
     private fun toDaemonTaskUi(status: DetachedTaskStatus) = DaemonTaskUi(
         id = status.task.id,
         command = status.task.command,
+        cwd = status.task.cwd,
         environment = status.task.environment,
         identity = status.task.identity,
         running = status.running,
