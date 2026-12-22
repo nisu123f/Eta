@@ -67,9 +67,13 @@ internal fun TerminalEntryScreen(
     terminalStore: UserTerminalStore,
     consoleStore: ConsoleStore,
     onOpenEnvironment: () -> Unit,
+    startInBlockMode: Boolean = false,
 ) {
     val consoleState by consoleStore.uiState.collectAsStateWithLifecycle()
-    var consoleMode by rememberSaveable { mutableStateOf(true) }
+    var consoleMode by rememberSaveable { mutableStateOf(!startInBlockMode) }
+    LaunchedEffect(startInBlockMode) {
+        if (startInBlockMode) consoleMode = false
+    }
     LaunchedEffect(Unit) {
         terminalStore.refreshLinuxReady()
         consoleStore.refreshLinuxEnvironment()

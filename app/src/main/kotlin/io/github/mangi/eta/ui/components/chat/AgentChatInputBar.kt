@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -53,6 +54,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,10 +80,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.ReasoningEffort
+import io.github.mangi.eta.data.repository.QuickCommandStore
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
 import io.github.mangi.eta.ui.markdown.EditorialLineHeightStyle
 import io.github.mangi.eta.ui.model.AgentContextUsageUi
@@ -103,8 +107,12 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPress
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Computer
+import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Send
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -128,6 +136,36 @@ import androidx.compose.runtime.setValue
 private val SendButtonVisualSize = ChatInputActionIconSize
 private val SendIconSize = 16.dp
 private val StopIconSize = 13.dp
+
+@Composable
+private fun QuickCommandChip(
+    label: String,
+    highlighted: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = label,
+        style = MiuixTheme.textStyles.footnote1,
+        color = if (highlighted) {
+            MiuixTheme.colorScheme.onPrimary
+        } else {
+            MiuixTheme.colorScheme.onSurfaceVariantSummary
+        },
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (highlighted) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)
+                },
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
 
 /**
  * Agent 输入器始终保持同一空间结构，聚焦、输入和执行过程只改变状态，不搬动操作入口。
@@ -154,6 +192,9 @@ internal fun AgentChatInputBar(
     onCompactContext: () -> Unit,
     canCompactContext: Boolean,
     onSubmit: (String) -> Unit,
+    onExecuteCommand: (io.github.mangi.eta.data.repository.QuickCommand) -> Unit,
+    onOpenTerminal: () -> Unit,
+    onOpenCommandManager: () -> Unit,
     onInterruptAndSubmit: (String) -> Unit = onSubmit,
     onSteerQueuedMessage: (String) -> Unit = {},
     onRecallQueuedMessage: (String, String) -> Unit = { _, _ -> },
@@ -176,6 +217,7 @@ internal fun AgentChatInputBar(
     val textFieldState = rememberTextFieldState(initialText = input)
     val speechSettings by remember { SpeechSettingsRepository.settingsFlow() }.collectAsStateWithLifecycle(initialValue = null)
     val recognitionEnabled = speechSettings?.recognitionEnabled == true
+    val quickCommands by QuickCommandStore.commands.collectAsStateWithLifecycle(initialValue = emptyList())
     val dictation = rememberSpeechInput(
         onHoldResult = { recognized ->
             val spoken = recognized.trim()
@@ -204,6 +246,7 @@ internal fun AgentChatInputBar(
     )
     val dictationState by dictation.state.collectAsStateWithLifecycle()
     var holdCancelling by remember { mutableStateOf(false) }
+    var commandsVisible by rememberSaveable { mutableStateOf(true) }
     val isHoldingSpeech =
         dictationState.active && dictationState.holdToTalk &&
             dictationState.phase != io.github.mangi.eta.agent.voice.ui.EtaSpeechPhase.RECOGNIZING
@@ -323,6 +366,82 @@ internal fun AgentChatInputBar(
                 // 与输入框内正文同一起点（容器 10dp + 文本 8dp）。
                 modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp),
             )
+        }
+
+        if (!isEditingMessage) {
+            val enabledQuickCommands = quickCommands.filter { it.enabled }
+            val typedCommand = textFieldState.text.toString().trim()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = { commandsVisible = !commandsVisible },
+                    minWidth = ChatInputActionSize,
+                    minHeight = ChatInputActionSize,
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(
+                            if (commandsVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show,
+                        ),
+                        contentDescription = stringResource(
+                            if (commandsVisible) R.string.quick_command_hide else R.string.quick_command_show,
+                        ),
+                        modifier = Modifier.size(ChatInputActionIconSize),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    )
+                }
+                Spacer(modifier = Modifier.width(2.dp))
+                if (commandsVisible) {
+                    LazyRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (typedCommand.isNotEmpty()) {
+                            item(key = "__typed__") {
+                                val typedLabel = stringResource(R.string.quick_command_run_typed)
+                                QuickCommandChip(
+                                    label = typedLabel,
+                                    highlighted = true,
+                                ) {
+                                    dictation.cancel()
+                                    textFieldState.clearText()
+                                    onExecuteCommand(
+                                        io.github.mangi.eta.data.repository.QuickCommand(
+                                            name = typedLabel,
+                                            command = typedCommand,
+                                            terminalType = io.github.mangi.eta.data.repository.QuickCommandTerminal.LINUX,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        items(enabledQuickCommands, key = { it.id }) { quickCommand ->
+                            QuickCommandChip(label = quickCommand.name) {
+                                onExecuteCommand(quickCommand)
+                            }
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                IconButton(
+                    onClick = onOpenCommandManager,
+                    minWidth = ChatInputActionSize,
+                    minHeight = ChatInputActionSize,
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
+                        contentDescription = stringResource(R.string.quick_command_manage),
+                        modifier = Modifier.size(ChatInputActionIconSize),
+                        tint = MiuixTheme.colorScheme.primary,
+                    )
+                }
+            }
         }
 
         val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.agent.terminal.TerminalEnvironment
+import io.github.mangi.eta.data.repository.QuickCommandTerminal
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -127,6 +129,7 @@ import io.github.mangi.eta.ui.screens.skills.AgentSkillsScreen
 import io.github.mangi.eta.ui.screens.subagent.SubagentSettingsScreen
 import io.github.mangi.eta.ui.screens.terminal.LinuxEnvironmentScreen
 import io.github.mangi.eta.ui.screens.terminal.LinuxFilesScreen
+import io.github.mangi.eta.ui.screens.terminal.QuickCommandsScreen
 import io.github.mangi.eta.ui.screens.terminal.SharedFoldersScreen
 import io.github.mangi.eta.ui.screens.terminal.TerminalEntryScreen
 import io.github.mangi.eta.ui.screens.terminal.WorkspaceScreen
@@ -261,9 +264,9 @@ fun AgentAppRoot(
     }
     LaunchedEffect(openTerminal) {
         if (openTerminal) {
-            if (backStack.lastOrNull() != AppRoute.Terminal) {
+            if (backStack.lastOrNull() != AppRoute.Terminal()) {
                 suppressNavTransition = false
-                backStack.add(AppRoute.Terminal)
+                backStack.add(AppRoute.Terminal())
             }
             onTerminalOpened()
         }
@@ -451,11 +454,11 @@ fun AgentAppRoot(
     }
 
     /** 从项目进入终端时新会话落在项目目录并复用该项目的会话；无项目入口只清除项目上下文。 */
-    fun openTerminal(project: Project?) {
+    fun openTerminal(project: Project?, startInBlockMode: Boolean = false) {
         val target = project?.let { TerminalProjectTarget.of(context, it) }
         appViewModel.terminalStore.focusProject(target)
         appViewModel.consoleStore.focusProject(target)
-        pushRoute(AppRoute.Terminal)
+        pushRoute(AppRoute.Terminal(startInBlockMode))
     }
 
     fun popRoute() {
@@ -1207,6 +1210,19 @@ fun AgentAppRoot(
                                     conversationKey = agentState.conversationPaneState.selectedConversationId,
                                     topInset = shellPadding.calculateTopPadding(),
                                     onAction = handleChatAction,
+                                    onExecuteCommand = { quickCommand ->
+                                        appViewModel.terminalStore.refreshLinuxReady()
+                                        val environment = when (quickCommand.terminalType) {
+                                            QuickCommandTerminal.ANDROID -> TerminalEnvironment.ANDROID
+                                            QuickCommandTerminal.LINUX ->
+                                                appViewModel.terminalStore.uiState.value.linuxEnvironment
+                                        }
+                                        appViewModel.terminalStore.switchEnvironment(environment)
+                                        appViewModel.terminalStore.send(quickCommand.command)
+                                        openTerminal(activeProject, startInBlockMode = true)
+                                    },
+                                    onOpenTerminal = { openTerminal(activeProject) },
+                                    onOpenCommandManager = { pushRoute(AppRoute.QuickCommands) },
                                     isLoadingConversation = agentState.isLoadingConversation,
                                     conversationLoadFailed = agentState.conversationLoadFailed,
                                     historyLoadState = agentState.historyLoadState,
@@ -1249,14 +1265,20 @@ fun AgentAppRoot(
                             if (backStack.isEmpty()) backStack.add(AppRoute.Home)
                         }
                     }
-                    entry<AppRoute.Terminal>(swipeDismiss = activeSwipeDismiss) {
+                    entry<AppRoute.Terminal>(swipeDismiss = activeSwipeDismiss) { route ->
                         LaunchedEffect(Unit) { requestExecutionNotifications() }
-                        RoutedShell(route = AppRoute.Terminal) {
+                        RoutedShell(route = route) {
                             TerminalEntryScreen(
                                 terminalStore = appViewModel.terminalStore,
                                 consoleStore = appViewModel.consoleStore,
                                 onOpenEnvironment = { pushRoute(AppRoute.LinuxEnvironment) },
+                                startInBlockMode = route.startInBlockMode,
                             )
+                        }
+                    }
+                    entry<AppRoute.QuickCommands>(swipeDismiss = activeSwipeDismiss) {
+                        RoutedShell(route = AppRoute.QuickCommands) {
+                            QuickCommandsScreen(onBack = ::popRoute)
                         }
                     }
                     entry<AppRoute.Workspace>(swipeDismiss = activeSwipeDismiss) {
@@ -1868,7 +1890,8 @@ private inline fun <reified T : AppRoute> NavEntryBuilder.secondaryEntry(
 internal fun AppRoute.isSettingsDetailRoute(): Boolean = when (this) {
     AppRoute.Home,
     is AppRoute.Browser,
-    AppRoute.Terminal,
+    is AppRoute.Terminal,
+    AppRoute.QuickCommands,
     AppRoute.Workspace,
     AppRoute.Settings,
     -> false

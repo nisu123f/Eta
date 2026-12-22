@@ -13,7 +13,10 @@ sealed interface AppRoute : NavKey {
     data class Browser(val sessionKey: String = BrowserSessionRegistry.MANUAL_SESSION_KEY) : AppRoute
 
     @Serializable
-    data object Terminal : AppRoute
+    data class Terminal(val startInBlockMode: Boolean = false) : AppRoute
+
+    @Serializable
+    data object QuickCommands : AppRoute
 
     @Serializable
     data object Tools : AppRoute

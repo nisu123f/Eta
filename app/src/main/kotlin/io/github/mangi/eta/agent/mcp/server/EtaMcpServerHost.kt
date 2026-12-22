@@ -38,7 +38,7 @@ internal object EtaMcpServerHost {
 
     enum class StatusError { FOREGROUND_REJECTED, BIND_FAILED }
 
-    internal const val ACTION_STOP = "io.github.mangi.eta.action.MCP_SERVER_STOP"
+    internal const val ACTION_STOP = "io.github.nisu.eta.action.MCP_SERVER_STOP"
     private const val STATUS_CHANNEL = "eta_mcp_server"
     private const val GUI_NOTIFICATION_ID = 21_990
     private const val PORT_NOTIFICATION_ID = 21_991

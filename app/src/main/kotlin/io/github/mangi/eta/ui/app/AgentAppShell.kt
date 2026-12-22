@@ -159,7 +159,15 @@ internal fun AgentAppShell(
 
     val pageContent: @Composable () -> Unit = {
         // 首页顶栏高度固定，不参与折叠；未绑定顶栏的滚动行为会吞掉聊天列表的单向滑动。
-        val scrollBehavior = if (currentRoute is AppRoute.Home) null else MiuixScrollBehavior()
+        val scrollBehavior = if (
+            currentRoute is AppRoute.Home ||
+            currentRoute is AppRoute.Settings ||
+            currentRoute is AppRoute.QuickCommands
+        ) {
+            null
+        } else {
+            MiuixScrollBehavior()
+        }
         val pageBackdrop = rememberGlassBackdrop()
         val horizontalCutoutSides = LocalHorizontalCutoutSides.current
         Scaffold(
@@ -168,7 +176,7 @@ internal fun AgentAppShell(
                 WindowInsetsSides.Top + horizontalCutoutSides,
             ),
             topBar = {
-                if (currentRoute !is AppRoute.Settings) {
+                if (currentRoute !is AppRoute.Settings && currentRoute !is AppRoute.QuickCommands) {
                     AgentTopBar(
                         route = currentRoute,
                         isCurrentRoute = isCurrentRoute,
@@ -526,6 +534,7 @@ private fun TopBarOverflowMenu(
 private fun titleForRoute(route: AppRoute?): String = when (route) {
     is AppRoute.Home, is AppRoute.Browser -> ""
     is AppRoute.Terminal -> stringResource(R.string.route_terminal)
+    is AppRoute.QuickCommands -> stringResource(R.string.quick_commands_title)
     is AppRoute.Tools -> stringResource(R.string.route_tools)
     is AppRoute.WebToolsSettings -> stringResource(R.string.web_tools_settings_title)
     is AppRoute.ImageGenSettings -> stringResource(R.string.image_gen_settings_title)

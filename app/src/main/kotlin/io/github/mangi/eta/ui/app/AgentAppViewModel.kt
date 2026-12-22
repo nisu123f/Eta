@@ -50,6 +50,7 @@ internal class AgentAppViewModel(
     val consoleStore = terminalHost.console
 
     init {
+        io.github.mangi.eta.data.repository.QuickCommandStore.init(application)
         savedStateHandle.setSavedStateProvider(KEY_SESSION_STATE) {
             Bundle().apply {
                 putString(

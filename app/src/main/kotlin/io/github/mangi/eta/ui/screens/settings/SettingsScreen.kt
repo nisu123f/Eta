@@ -874,7 +874,8 @@ private fun AppRoute.settingsMasterEntry(): AppRoute? = when (this) {
 
     AppRoute.Home,
     is AppRoute.Browser,
-    AppRoute.Terminal,
+    is AppRoute.Terminal,
+    AppRoute.QuickCommands,
     AppRoute.Workspace,
     AppRoute.Settings,
     -> null

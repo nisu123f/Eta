@@ -1648,4 +1648,24 @@
   <string name="compaction_sheet_summary_tokens">摘要 %1$s tok</string>
   <string name="compaction_sheet_empty_legacy">此筆歷史壓縮記錄未儲存摘要正文。</string>
   <string name="compaction_sheet_footer_note">此摘要已替代較早對話繼續傳送給模型；原始歷史仍儲存在本機，可按需檢索。</string>
+  <string name="quick_command">快捷指令</string>
+  <string name="quick_commands_title">快捷指令</string>
+  <string name="quick_command_add">新增指令</string>
+  <string name="quick_command_edit">編輯指令</string>
+  <string name="quick_command_delete">刪除指令</string>
+  <string name="quick_command_delete_confirm">確定刪除這條快捷指令嗎？</string>
+  <string name="quick_command_name">名稱</string>
+  <string name="quick_command_command">命令</string>
+  <string name="quick_command_saved">已儲存指令</string>
+  <string name="quick_command_empty">還沒有快捷指令</string>
+  <string name="quick_command_empty_hint">點選右上角 + 新增。</string>
+  <string name="quick_command_footer">點選指令可編輯，開關可停用；執行時不經過大模型。</string>
+  <string name="quick_command_manage">管理</string>
+  <string name="quick_command_run_typed">執行輸入</string>
+  <string name="quick_command_terminal_type">終端類型</string>
+  <string name="quick_command_terminal_linux">Linux</string>
+  <string name="quick_command_terminal_android">安卓</string>
+  <string name="quick_command_hide">隱藏指令</string>
+  <string name="quick_command_show">顯示指令</string>
+  <string name="quick_command_footer_with_path">指令以可讀 JSON 保存在 %1$s。點選指令可編輯，開關可停用；執行時不經過大模型。</string>
 </resources>

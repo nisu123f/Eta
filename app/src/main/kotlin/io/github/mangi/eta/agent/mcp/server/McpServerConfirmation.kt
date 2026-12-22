@@ -25,7 +25,7 @@ internal object McpServerConfirmation {
     private const val TIMEOUT_SECONDS = 30L
     private const val TIER_GRANT_MS = 10 * 60 * 1000L
     private const val NOTIFICATION_ID_BASE = 21_000
-    internal const val ACTION_DECIDE = "io.github.mangi.eta.action.MCP_CONFIRM_DECIDE"
+    internal const val ACTION_DECIDE = "io.github.nisu.eta.action.MCP_CONFIRM_DECIDE"
     internal const val EXTRA_REQUEST_ID = "request_id"
     internal const val EXTRA_DECISION = "decision"
 

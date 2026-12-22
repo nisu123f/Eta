@@ -115,7 +115,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-internal const val ACTION_SPEECH_SETTINGS = "io.github.mangi.eta.OPEN_SPEECH_SETTINGS"
+internal const val ACTION_SPEECH_SETTINGS = "io.github.nisu.eta.OPEN_SPEECH_SETTINGS"
 
 internal fun openSpeechSettings(context: Context) {
     context.startActivity(
