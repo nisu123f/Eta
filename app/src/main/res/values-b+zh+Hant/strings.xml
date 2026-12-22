@@ -1682,7 +1682,13 @@
   <string name="daemon_task_stop">停止</string>
   <string name="daemon_task_logs">記錄</string>
   <string name="daemon_task_empty">還沒有背景任務，點選右上角 + 新增。</string>
-  <string name="daemon_task_hint">工作會在終端機中持續執行，適合啟動 Web 服務等常駐程序。可在此查看記錄、停止或重新啟動。</string>
+  <string name="daemon_task_hint">工作會在終端機中持續執行，適合啟動 Web 服務等常駐程序。用開關啟停單一實例，點選項目查看記錄與設定。</string>
+  <string name="daemon_task_edit">編輯任務</string>
+  <string name="daemon_task_autostart">隨應用程式啟動</string>
+  <string name="daemon_task_autostart_summary">Eta 啟動時自動啟動此服務</string>
+  <string name="daemon_task_delete">刪除任務</string>
+  <string name="daemon_task_delete_confirm">停止服務並刪除此設定？</string>
+  <string name="daemon_task_footer_with_path">僅顯示手動建立的服務。設定以可讀 JSON 保存在 %1$s。用開關啟停，先關再開即為重新啟動。</string>
   <string name="terminal_daemon_started">已啟動任務 %1$s</string>
   <string name="terminal_daemon_restarted">已重新啟動任務 %1$s</string>
   <string name="quick_command_footer_with_path">指令以可讀 JSON 保存在 %1$s。點選指令可編輯，開關可停用；執行時不經過大模型。</string>

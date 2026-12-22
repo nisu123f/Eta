@@ -1806,7 +1806,13 @@
   <string name="daemon_task_stop">Stop</string>
   <string name="daemon_task_logs">Logs</string>
   <string name="daemon_task_empty">No background tasks yet. Tap + to create one.</string>
-  <string name="daemon_task_hint">Runs persistently in the terminal, suitable for web services and other long-running processes. View logs, stop or restart below.</string>
+  <string name="daemon_task_hint">Runs persistently in the terminal, suitable for web services and other long-running processes. Use the switch to start or stop a single instance; tap a row for logs and settings.</string>
+  <string name="daemon_task_edit">Edit task</string>
+  <string name="daemon_task_autostart">Start on app launch</string>
+  <string name="daemon_task_autostart_summary">Automatically start this service when Eta launches</string>
+  <string name="daemon_task_delete">Delete task</string>
+  <string name="daemon_task_delete_confirm">Stop the service and delete its configuration?</string>
+  <string name="daemon_task_footer_with_path">Only manually created services are shown. Stored as readable JSON at %1$s. Use the switch to start or stop; turn off then on to restart.</string>
   <string name="terminal_daemon_started">Started task %1$s</string>
   <string name="terminal_daemon_restarted">Restarted task %1$s</string>
   <string name="quick_command_footer_with_path">Stored as readable JSON at %1$s. Tap a command to edit; use the switch to disable it. Commands run directly in the terminal, without the model.</string>

@@ -17,6 +17,8 @@ internal data class DetachedTask(
     val hostWorkspace: String? = null,
     val commandTask: Boolean = false,
     val description: String = "",
+    /** 手动创建的常驻服务 ID；Agent 生成的任务为空。 */
+    val manualId: String = "",
     val timeoutMs: Long = 0,
     val completedAt: Long? = null,
     val exitCode: Int? = null,
@@ -57,6 +59,7 @@ internal fun DetachedTask.toRecordJson(): JSONObject = JSONObject()
     .put("host_workspace", hostWorkspace ?: JSONObject.NULL)
     .put("command_task", commandTask)
     .put("description", description)
+    .put("manual_id", manualId)
     .put("timeout_ms", timeoutMs)
     .put("completed_at", completedAt ?: JSONObject.NULL)
     .put("exit_code", exitCode ?: JSONObject.NULL)
@@ -82,6 +85,7 @@ internal fun JSONObject.toDetachedTask(): DetachedTask = DetachedTask(
     hostWorkspace = optString("host_workspace").takeIf { it.isNotBlank() && it != "null" },
     commandTask = optBoolean("command_task", false),
     description = optString("description"),
+    manualId = optString("manual_id", ""),
     timeoutMs = optLong("timeout_ms", 0),
     completedAt = if (isNull("completed_at")) null else getLong("completed_at"),
     exitCode = if (isNull("exit_code")) null else getInt("exit_code"),

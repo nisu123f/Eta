@@ -11,6 +11,7 @@ import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.repository.AgentMemoryRepository
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
 import io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
+import io.github.mangi.eta.data.repository.ManualDaemonServices
 import io.github.mangi.eta.data.repository.McpServerRepository
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
@@ -58,6 +59,7 @@ internal class AppContainer(
         providerRepository.init(appContext)
         mcpServerRepository.init(appContext)
         scheduledTaskRepository.init(appContext)
+        ManualDaemonServices.init(appContext)
 
         scheduleBackgroundWarmup()
     }
@@ -67,6 +69,7 @@ internal class AppContainer(
             // 先等 Root 探测结果：启动时与探测抢跑会把无法确认的 root 任务当作运行中。
             RootAccess.awaitOrRetryIfPreviouslyGranted(appContext)
             TerminalRuntime.backgroundJobs(appContext).resume()
+            ManualDaemonServices.startOnAppLaunch()
         }
         applicationScope.launch {
             runCatching {

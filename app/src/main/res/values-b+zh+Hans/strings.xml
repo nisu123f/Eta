@@ -1785,7 +1785,13 @@
   <string name="daemon_task_stop">停止</string>
   <string name="daemon_task_logs">日志</string>
   <string name="daemon_task_empty">还没有后台任务，点击右上角 + 创建。</string>
-  <string name="daemon_task_hint">任务在终端中长期运行，适合启动 Web 服务等常驻进程。可在此查看日志、停止或重启。</string>
+  <string name="daemon_task_hint">任务在终端中长期运行，适合启动 Web 服务等常驻进程。用开关启停单个实例，点击条目查看日志与设置。</string>
+  <string name="daemon_task_edit">编辑任务</string>
+  <string name="daemon_task_autostart">随应用启动</string>
+  <string name="daemon_task_autostart_summary">Eta 启动时自动拉起该服务</string>
+  <string name="daemon_task_delete">删除任务</string>
+  <string name="daemon_task_delete_confirm">停止服务并删除这条配置？</string>
+  <string name="daemon_task_footer_with_path">仅展示手动创建的服务。配置以可读 JSON 保存在 %1$s。用开关启停，先关再开即为重启。</string>
   <string name="terminal_daemon_started">已启动任务 %1$s</string>
   <string name="terminal_daemon_restarted">已重启任务 %1$s</string>
   <string name="quick_command_footer_with_path">指令以可读 JSON 保存在 %1$s。点击指令可编辑，开关可禁用；执行时不经过大模型。</string>

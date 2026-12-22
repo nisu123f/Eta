@@ -1,15 +1,10 @@
 package io.github.mangi.eta.ui.screens.terminal
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -23,52 +18,54 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import io.github.mangi.eta.R
-import io.github.mangi.eta.agent.terminal.TerminalEnvironment
-import io.github.mangi.eta.agent.terminal.TerminalRuntime
+import io.github.mangi.eta.data.repository.ManualDaemonEnvironment
+import io.github.mangi.eta.data.repository.ManualDaemonService
+import io.github.mangi.eta.data.repository.ManualDaemonServices
+import io.github.mangi.eta.data.repository.ManualDaemonUi
 import io.github.mangi.eta.ui.components.DialogActions
 import io.github.mangi.eta.ui.components.FooterHint
 import io.github.mangi.eta.ui.components.ScaffoldPage
 import io.github.mangi.eta.ui.components.currentGlassOverlayBackdrop
-import io.github.mangi.eta.ui.state.DaemonTaskUi
-import io.github.mangi.eta.ui.state.UserTerminalStore
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 常驻后台任务管理：手动创建、查看日志、停止与重启。 */
+/** 手动常驻后台服务管理：单例启停开关、查看日志、随应用启动与配置维护。 */
 @Composable
 internal fun DaemonTasksScreen(
-    store: UserTerminalStore,
     onBack: () -> Unit,
 ) {
-    val state by store.uiState.collectAsStateWithLifecycle()
+    val items by ManualDaemonServices.items.collectAsStateWithLifecycle(initialValue = emptyList())
+    val actionMessage by ManualDaemonServices.message.collectAsStateWithLifecycle(initialValue = null)
     var showEditor by remember { mutableStateOf(false) }
-    var logTarget by remember { mutableStateOf<DaemonTaskUi?>(null) }
+    var editing by remember { mutableStateOf<ManualDaemonService?>(null) }
+    var detailTarget by remember { mutableStateOf<ManualDaemonUi?>(null) }
     var logs by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<ManualDaemonService?>(null) }
 
     val nameState = remember { TextFieldState() }
     val commandState = remember { TextFieldState() }
     val cwdState = remember { TextFieldState() }
     var environmentIndex by remember { mutableIntStateOf(0) }
     var identityIndex by remember { mutableIntStateOf(0) }
+    var autoStart by remember { mutableStateOf(false) }
 
     val environmentOptions = listOf(
         stringResource(R.string.daemon_env_android),
@@ -78,28 +75,35 @@ internal fun DaemonTasksScreen(
         stringResource(R.string.daemon_task_identity_user),
         stringResource(R.string.daemon_task_identity_root),
     )
-    val environmentValues = listOf(TerminalEnvironment.ANDROID, state.linuxEnvironment)
+    val environmentValues = listOf(ManualDaemonEnvironment.ANDROID, ManualDaemonEnvironment.LINUX)
     val identityValues = listOf("user", "root")
 
     LaunchedEffect(Unit) {
-        store.refreshDaemonTasks()
+        ManualDaemonServices.refresh()
     }
-    LaunchedEffect(state.daemonActionMessage) {
-        state.daemonActionMessage?.let { store.consumeDaemonActionMessage() }
+    LaunchedEffect(actionMessage) {
+        if (actionMessage != null) {
+            delay(5_000)
+            ManualDaemonServices.consumeMessage()
+        }
+    }
+
+    fun openEditor(config: ManualDaemonService?) {
+        editing = config
+        nameState.setTextAndPlaceCursorAtEnd(config?.name.orEmpty())
+        commandState.setTextAndPlaceCursorAtEnd(config?.command.orEmpty())
+        cwdState.setTextAndPlaceCursorAtEnd(config?.cwd.orEmpty())
+        environmentIndex = environmentValues.indexOf(config?.environment ?: ManualDaemonEnvironment.ANDROID).coerceAtLeast(0)
+        identityIndex = identityValues.indexOf(config?.identity.orEmpty()).coerceAtLeast(0)
+        autoStart = config?.startOnAppLaunch == true
+        showEditor = true
     }
 
     ScaffoldPage(
         title = stringResource(R.string.daemon_tasks_title),
         onBack = onBack,
         actions = {
-            IconButton(onClick = {
-                nameState.clearText()
-                commandState.clearText()
-                cwdState.clearText()
-                environmentIndex = 0
-                identityIndex = 0
-                showEditor = true
-            }) {
+            IconButton(onClick = { openEditor(null) }) {
                 Icon(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
                     contentDescription = stringResource(R.string.daemon_task_create),
@@ -109,66 +113,60 @@ internal fun DaemonTasksScreen(
             }
         },
     ) {
+        if (actionMessage != null) {
+            item(key = "daemon_action_message") {
+                Card(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 12.dp),
+                ) {
+                    BasicComponent(title = actionMessage.orEmpty())
+                }
+            }
+        }
         item(key = "daemon_tasks") {
             Card(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .padding(bottom = 12.dp),
             ) {
-                if (state.daemonTasks.isEmpty()) {
+                if (items.isEmpty()) {
                     BasicComponent(
                         title = stringResource(R.string.daemon_task_empty),
                         summary = stringResource(R.string.daemon_task_hint),
                     )
                 } else {
-                    state.daemonTasks.forEach { task ->
+                    items.forEach { item ->
+                        val envLabel = environmentOptions[
+                            environmentValues.indexOf(item.config.environment).coerceAtLeast(0)
+                        ]
+                        val autoStartSuffix = if (item.config.startOnAppLaunch) {
+                            " · ${stringResource(R.string.daemon_task_autostart)}"
+                        } else ""
                         BasicComponent(
                             onClick = {
-                                logTarget = task
+                                detailTarget = item
                                 logs = ""
                             },
                             endActions = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .clickable(role = Role.Button) { store.restartDaemonTask(task) },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                                            contentDescription = stringResource(R.string.daemon_task_restart),
-                                            modifier = Modifier.size(18.dp),
-                                            tint = MiuixTheme.colorScheme.primary,
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .clickable(role = Role.Button) { store.stopDaemonTask(task.id) },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
-                                            contentDescription = stringResource(R.string.daemon_task_stop),
-                                            modifier = Modifier.size(18.dp),
-                                            tint = MiuixTheme.colorScheme.error,
-                                        )
-                                    }
+                                    Switch(
+                                        checked = item.running,
+                                        onCheckedChange = { enabled ->
+                                            ManualDaemonServices.setRunning(item.config.id, enabled)
+                                        },
+                                    )
                                 }
                             },
                         ) {
                             Text(
-                                text = task.description.ifBlank { task.command },
+                                text = item.config.name,
                                 style = MiuixTheme.textStyles.headline1,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "${if (task.running) "●" else "○"} ${task.environment.wireName} · ${task.id} · ${task.command}",
+                                text = "${if (item.running) "●" else "○"} $envLabel · ${item.config.command}$autoStartSuffix",
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 maxLines = 1,
@@ -178,14 +176,23 @@ internal fun DaemonTasksScreen(
                     }
                 }
             }
-            FooterHint(text = stringResource(R.string.daemon_task_hint))
+            FooterHint(
+                text = stringResource(
+                    R.string.daemon_task_footer_with_path,
+                    ManualDaemonServices.jsonPath(),
+                ),
+            )
         }
     }
 
     GlassDialog(
         show = showEditor,
         backdrop = currentGlassOverlayBackdrop(),
-        title = stringResource(R.string.daemon_task_create),
+        title = if (editing == null) {
+            stringResource(R.string.daemon_task_create)
+        } else {
+            stringResource(R.string.daemon_task_edit)
+        },
         onDismissRequest = { showEditor = false },
     ) {
         Column {
@@ -223,24 +230,43 @@ internal fun DaemonTasksScreen(
                 onSelectedIndexChange = { identityIndex = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             )
+            SwitchPreference(
+                title = stringResource(R.string.daemon_task_autostart),
+                summary = stringResource(R.string.daemon_task_autostart_summary),
+                checked = autoStart,
+                onCheckedChange = { autoStart = it },
+            )
             DialogActions(
-                confirmText = stringResource(R.string.daemon_task_create),
-                confirmEnabled = commandState.text.isNotBlank(),
+                confirmText = stringResource(if (editing == null) R.string.daemon_task_create else R.string.action_save),
+                confirmEnabled = nameState.text.isNotBlank() && commandState.text.isNotBlank(),
                 onCancel = { showEditor = false },
                 onConfirm = {
-                    val environment = environmentValues.getOrNull(environmentIndex) ?: TerminalEnvironment.ANDROID
-                    val defaultCwd = if (environment == TerminalEnvironment.ANDROID) {
-                        TerminalRuntime.userWorkspacePath
+                    val environment = environmentValues.getOrNull(environmentIndex)
+                        ?: ManualDaemonEnvironment.ANDROID
+                    val identity = identityValues.getOrNull(identityIndex)
+                        ?: ManualDaemonServices.recommendedIdentity(environment)
+                    val current = editing
+                    if (current == null) {
+                        ManualDaemonServices.add(
+                            name = nameState.text.toString(),
+                            command = commandState.text.toString(),
+                            cwd = cwdState.text.toString(),
+                            environment = environment,
+                            identity = identity,
+                            startOnAppLaunch = autoStart,
+                        )
                     } else {
-                        "/workspace"
+                        ManualDaemonServices.update(
+                            current.copy(
+                                name = nameState.text.toString(),
+                                command = commandState.text.toString(),
+                                cwd = cwdState.text.toString(),
+                                environment = environment,
+                                identity = identity,
+                                startOnAppLaunch = autoStart,
+                            ),
+                        )
                     }
-                    store.startDaemonTask(
-                        command = commandState.text.toString(),
-                        cwd = cwdState.text.toString().ifBlank { defaultCwd },
-                        identity = identityValues.getOrNull(identityIndex) ?: "user",
-                        environment = environment,
-                        description = nameState.text.toString(),
-                    )
                     showEditor = false
                 },
                 modifier = Modifier.padding(top = 16.dp),
@@ -249,21 +275,57 @@ internal fun DaemonTasksScreen(
     }
 
     GlassDialog(
-        show = logTarget != null,
+        show = detailTarget != null,
         backdrop = currentGlassOverlayBackdrop(),
-        title = stringResource(R.string.daemon_task_logs),
+        title = detailTarget?.config?.name.orEmpty(),
         summary = logs.ifBlank { stringResource(R.string.terminal_daemon_logs_empty) },
-        onDismissRequest = { logTarget = null },
+        onDismissRequest = { detailTarget = null },
     ) {
-        LaunchedEffect(logTarget?.id) {
-            logTarget?.let { logs = store.daemonLogs(it.id) }
+        detailTarget?.let { target ->
+            Column {
+                SwitchPreference(
+                    title = stringResource(R.string.daemon_task_autostart),
+                    summary = stringResource(R.string.daemon_task_autostart_summary),
+                    checked = target.config.startOnAppLaunch,
+                    onCheckedChange = { enabled ->
+                        ManualDaemonServices.setStartOnAppLaunch(target.config.id, enabled)
+                    },
+                )
+                DialogActions(
+                    confirmText = stringResource(R.string.action_edit),
+                    cancelText = stringResource(R.string.action_delete),
+                    onCancel = {
+                        pendingDelete = target.config
+                        detailTarget = null
+                    },
+                    onConfirm = {
+                        val config = target.config
+                        detailTarget = null
+                        openEditor(config)
+                    },
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
         }
+        LaunchedEffect(detailTarget?.config?.id) {
+            detailTarget?.let { logs = ManualDaemonServices.logs(it.config.id) }
+        }
+    }
+
+    GlassDialog(
+        show = pendingDelete != null,
+        backdrop = currentGlassOverlayBackdrop(),
+        title = stringResource(R.string.daemon_task_delete),
+        summary = stringResource(R.string.daemon_task_delete_confirm),
+        onDismissRequest = { pendingDelete = null },
+    ) {
         DialogActions(
-            confirmText = stringResource(R.string.daemon_task_restart),
-            onCancel = { logTarget = null },
+            confirmText = stringResource(R.string.action_delete),
+            destructive = true,
+            onCancel = { pendingDelete = null },
             onConfirm = {
-                logTarget?.let { store.restartDaemonTask(it) }
-                logTarget = null
+                pendingDelete?.let { ManualDaemonServices.remove(it.id) }
+                pendingDelete = null
             },
         )
     }

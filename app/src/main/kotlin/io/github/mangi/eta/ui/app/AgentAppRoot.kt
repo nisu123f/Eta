@@ -1288,10 +1288,7 @@ fun AgentAppRoot(
                     }
                     entry<AppRoute.DaemonTasks>(swipeDismiss = activeSwipeDismiss) {
                         RoutedShell(route = AppRoute.DaemonTasks) {
-                            DaemonTasksScreen(
-                                store = appViewModel.terminalStore,
-                                onBack = ::popRoute,
-                            )
+                            DaemonTasksScreen(onBack = ::popRoute)
                         }
                     }
                     entry<AppRoute.Workspace>(swipeDismiss = activeSwipeDismiss) {
